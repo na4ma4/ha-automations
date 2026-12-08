@@ -57,14 +57,24 @@ triggers:
       device_id: !input target_device
       command_class: !input command_class
       property: !input property
+variables:
+  target_device: !input target_device
 actions:
   - action: logbook.log
     data:
       name: Aeotec S2 Button
       message: >-
-        Button pressed on {{ device_attr(target_device, 'name') }}
+        Button pressed on {{ device_attr(trigger.event.data.device_id, 'name') }}
         (Z-Wave node {{ trigger.event.data.node_id }})
-      entity_id: null
+      entity_id: >-
+        {% set entities = device_entities(trigger.event.data.device_id)
+          | reject('is_hidden_entity')
+          | select('has_value')
+          | list %}
+        {{ entities
+          | select('match', '^(light|switch)\.')
+          | first
+          | default(entities | first | default(none)) }}
       domain: zwave_js
 
   - alias: Execute S2 button action
