@@ -1,0 +1,71 @@
+blueprint:
+  homeassistant:
+    min_version: 2026.10.1
+  domain: automation
+  name: Aeotec S2 Button Binding
+  description: |
+    Aeotec S2 Button Binding:
+
+    On the Nano Dimmer (for example), in Z-Wave JS UI, go to the node configuration, make sure:
+      - `9-112-0-247-2` Switch Mode = `Toggle Switch (default)`
+      - `9-112-0-121` External Switch Type (S2) is set to `momentary` (if it's a momentary).
+      - `9-112-0-124` Control Destination (S2) is set to `Association Group 4` (not `Load and Association Group 4`)
+    On the Groups tab:
+      Click `Add`:
+        - `Node Endpoint` is `Root Endpoint`
+        - `Group` is `Basic Set for Switch S2` (Group 4)
+        - `Target Node` is your Z-Wave controller (usually `Node_1` or similar).
+
+    To get the information needed to fill out this blueprint, go to Tools -> Events and subscribe to `zwave_js_value_notification`, press the button and get the information from the event details.
+  source_url: https://github.com/na4ma4/ha-automations/blob/main/blueprints/automations/aeotec-s2-button-binding.yaml
+  input:
+    target_device:
+      name: Target Device
+      description: The device that the S2 switch is attached to
+      selector:
+        device:
+          filter:
+            - manufacturer: "AEON Labs"
+          multiple: false
+    command_class:
+      name: Command Class
+      description: Z-Wave Command Class (retrieve from event, default is 32)
+      default: 32
+      selector:
+        number:
+          mode: box
+          min: 0
+          max: 255
+    property:
+      name: Event Property
+      description: Z-Wave Event Property (retrieve from event, default is 'event')
+      default: "event"
+      selector:
+        text:
+    button_action:
+      name: Button Action
+      description: Action to run on button press
+      default: []
+      selector:
+        action: {}
+mode: queued
+max_exceeded: silent
+triggers:
+  - trigger: event
+    event_type: zwave_js_value_notification
+    event_data:
+      device_id: !input target_device
+      command_class: !input command_class
+      property: !input property
+actions:
+  - action: logbook.log
+    data:
+      name: Aeotec S2 Button
+      message: >-
+        Button pressed on {{ device_attr(target_device, 'name') }}
+        (Z-Wave node {{ trigger.event.data.node_id }})
+      entity_id: null
+      domain: zwave_js
+
+  - alias: Execute S2 button action
+    sequence: !input button_action
